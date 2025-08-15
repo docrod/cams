@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Security Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --panel: #151a21;
+    --muted: #7f8da3;
+    --text: #e6edf3;
+    --accent: #4ea1ff;
+    --accent-2: #7bffb3;
+    --danger: #ff5d5d;
+    --warning: #ffcf5d;
+    --ok: #2ecc71;
+    --outline: #273140;
+    --card: #11161d;
+    --badge-bg: #1b2330;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 14px;
+  }
+  [data-theme="light"]{
+    --bg: #f6f8fb;
+    --panel: #ffffff;
+    --muted: #6b7480;
+    --text: #0b1220;
+    --accent: #2563eb;
+    --accent-2: #059669;
+    --danger: #dc2626;
+    --warning: #f59e0b;
+    --ok: #16a34a;
+    --outline: #e6ebf2;
+    --card: #ffffff;
+    --badge-bg: #eef2f7;
+    --shadow: 0 10px 24px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  .app {
+    display: grid; grid-template-rows: auto 1fr; min-height: 100dvh;
+  }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    border-bottom: 1px solid var(--outline); background: linear-gradient(180deg, var(--panel), transparent);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; padding-right: 12px;
+  }
+  .brand .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: conic-gradient(from 180deg at 50% 50%, var(--accent), var(--accent-2));
+    box-shadow: inset 0 0 0 2px #fff1, 0 0 20px #4ea1ff33;
+  }
+  .brand h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  .header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  button, .btn {
+    appearance: none; border: 1px solid var(--outline); color: var(--text);
+    background: linear-gradient(180deg, var(--panel), var(--card)); padding: 8px 12px;
+    border-radius: 10px; cursor: pointer; transition: .15s ease transform, .2s ease background, .2s ease border;
+  }
+  button:hover { transform: translateY(-1px); }
+  button.primary { background: linear-gradient(180deg, var(--accent), #2b6fff); border-color: #0000; color: white; }
+  button.ghost { background: transparent; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
+    background: var(--badge-bg); border: 1px solid var(--outline); color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 3px #0000; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warning); }
+  .dot.danger { background: var(--danger); }
+
+  /* Layout */
+  .main {
+    display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px; align-items: start;
+  }
+  @media (max-width: 1040px){
+    .main { grid-template-columns: 1fr; }
+    aside { order: 2; }
+  }
+
+  /* Sidebar / Sensors */
+  aside {
+    position: sticky; top: 66px; align-self: start; display: grid; gap: 16px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--outline); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card h2 {
+    margin: 0; font-size: 14px; letter-spacing: .4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--outline);
+    display: flex; align-items: center; justify-content: space-between; color: var(--muted);
+  }
+  .sensor-list { padding: 12px; display: grid; gap: 10px; }
+  .sensor-row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+    padding: 8px 10px; border: 1px dashed var(--outline); border-radius: 10px;
+  }
+  .sensor-row .meta { color: var(--muted); font-size: 12px; }
+  .temp { font-variant-numeric: tabular-nums; }
+  .spark {
+    width: 92px; height: 28px; background: linear-gradient(180deg, #0000, #0001); border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px;
+  }
+
+  /* Cameras grid */
+  .cameras {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;
+  }
+  .tile {
+    grid-column: span 6; /* 2 per row by default */
+    background: var(--card); border: 1px solid var(--outline); border-radius: var(--radius); overflow: hidden; position: relative;
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 1400px){ .tile { grid-column: span 12; } }
+  .tile-header {
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--outline);
+    background: linear-gradient(180deg, var(--panel), transparent);
+  }
+  .tile-header .left { display: flex; align-items: center; gap: 10px; }
+  .tile-title { font-size: 13px; margin: 0; letter-spacing: .3px; }
+  .tile-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    padding: 6px; width: 32px; height: 32px; display: grid; place-items: center;
+    border-radius: 8px; border: 1px solid var(--outline); background: var(--panel);
+  }
+  .icon-btn[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  .media {
+    position: relative; aspect-ratio: 16 / 9; background: #0a0d12; overflow: hidden;
+  }
+  .media video, .media img, .media canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media .status-pill {
+    position: absolute; top: 10px; left: 10px; font-size: 12px; padding: 6px 8px; border-radius: 999px;
+    background: #0009; color: #fff; display: inline-flex; align-items: center; gap: 8px; backdrop-filter: blur(6px);
+  }
+  .media .overlay {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .motion-indicator {
+    position: absolute; right: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%;
+    box-shadow: 0 0 0 3px #0006; background: var(--muted); transition: background .15s ease, transform .2s ease;
+  }
+  .motion-indicator.active { background: var(--warning); transform: scale(1.15); }
+
+  /* Footer bar for tips */
+  .footer {
+    padding: 10px 16px; border-top: 1px solid var(--outline); color: var(--muted); display: flex; gap: 12px; align-items: center;
+  }
+  .kbd {
+    border: 1px solid var(--outline); background: var(--badge-bg); padding: 2px 6px; border-radius: 6px; color: var(--text);
+  }
+
+  /* Dialog / Modal */
+  dialog { border: none; padding: 0; background: transparent; }
+  .modal {
+    width: min(560px, 92vw); background: var(--panel); border: 1px solid var(--outline); border-radius: 16px; overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .modal header { border: none; }
+  .modal .body { padding: 14px; display: grid; gap: 10px; }
+  .field { display: grid; gap: 6px; }
+  .field label { color: var(--muted); font-size: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type="text"] {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--outline); background: var(--card); color: var(--text);
+  }
+  .modal .actions { display: flex; justify-content: end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--outline); }
+  .hint { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body data-theme="dark">
+  <div class="app" id="app" aria-live="polite">
+    <header>
+      <div class="brand" aria-label="App brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>Security Dashboard</h1>
+        <span class="badge" id="connectionBadge" title="Sensor connection status">
+          <span class="dot" id="connDot"></span> <span id="connText">Demo Mode</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <button class="ghost" id="addCameraBtn" title="Add Camera (A)">
+          ➕ Add Camera
+        </button>
+        <button class="ghost" id="toggleThemeBtn" aria-pressed="false" title="Toggle Theme (T)">🌓 Theme</button>
+        <button id="settingsBtn" title="Settings">⚙️ Settings</button>
+        <button class="primary" id="connectBtn" title="Connect WebSocket (C)">🔌 Connect</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- Sidebar: Sensors -->
+      <aside aria-label="Sensors">
+        <section class="card" aria-labelledby="tempHeader">
+          <h2 id="tempHeader">Temperature <span class="hint" id="avgTempHint">—</span></h2>
+          <div class="sensor-list" id="tempList" role="list">
+            <!-- Temperature rows injected -->
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="perimHeader">
+          <h2 id="perimHeader">Perimeter</h2>
+          <div class="sensor-list">
+            <div class="sensor-row">
+              <div>
+                <div>System</div>
+                <div class="meta" id="perimeterMeta">Armed: No • Zones: 0</div>
+              </div>
+              <div class="badge" id="perimeterBadge">
+                <span class="dot" id="perimeterDot"></span>
+                <span id="perimeterText">Disarmed</span>
+              </div>
+            </div>
+            <div class="sensor-row" id="perimeterEventsRow" hidden>
+              <div>Recent Events</div>
+              <div class="meta" id="perimeterEvents">—</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="motionHeader">
+          <h2 id="motionHeader">Motion</h2>
+          <div class="sensor-list" id="motionList">
+            <!-- motion per camera -->
+          </div>
+        </section>
+      </aside>
+
+      <!-- Cameras Grid -->
+      <main>
+        <div class="cameras" id="cameraGrid" aria-label="Camera feeds">
+          <!-- Tiles injected -->
+        </div>
+      </main>
+    </div>
+
+    <div class="footer">
+      Tips: <span class="kbd">A</span> Add Camera • <span class="kbd">F</span> Fullscreen tile • <span class="kbd">T</span> Theme • <span class="kbd">C</span> Connect
+    </div>
+  </div>
+
+  <!-- Add Camera Modal -->
+  <dialog id="cameraDialog">
+    <div class="modal" role="dialog" aria-labelledby="cameraDialogTitle">
+      <header>
+        <div class="brand"><div class="logo"></div><h1 id="cameraDialogTitle">Add Camera</h1></div>
+      </header>
+      <div class="body">
+        <div class="row">
+          <div class="field"><label for="camName">Name</label><input id="camName" type="text" placeholder="e.g., Front Door" /></div>
+          <div class="field"><label for="camId">ID</label><input id="camId" type="text" placeholder="unique id (auto if blank)" /></div>
+        </div>
+        <div class="field"><label for="camUrl">Stream URL</label>
+          <input id="camUrl" type="text" placeholder="HLS .m3u8, MJPEG .jpg, or leave blank for demo video" />
+          <div class="hint">HLS requires a gateway. MJPEG endpoints (snapshot.jpg) will auto-refresh.</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="cancelAddCam">Cancel</button>
+        <button class="primary" id="saveAddCam">Add</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settingsDialog">
+    <div class="modal" role="dialog" aria-labelledby="settingsTitle">
+      <header>
+        <div class="brand"><div class="logo"></div><h1 id="settingsTitle">Settings</h1></div>
+      </header>
+      <div class="body">
+        <div class="field">
+          <label for="wsUrl">WebSocket URL</label>
+          <input id="wsUrl" type="text" placeholder="wss://your-server.example/ws" />
+          <div class="hint">
+            Expected messages (JSON):
+            <pre class="hint" aria-hidden="true">{"type":"temperature","id":"server-room","c":24.6}
+{"type":"perimeter","armed":true,"zones":12}
+{"type":"perimeter_event","zone":"Gate","status":"BREACH","ts":1723653500000}
+{"type":"motion","cameraId":"front-door","active":true}</pre>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="closeSettings">Close</button>
+        <button class="primary" id="applySettings">Apply</button>
+      </div>
+    </div>
+  </dialog>
+
+<script>
+/* ========= Utilities ========= */
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+const uid = (p='id') => p + '-' + Math.random().toString(36).slice(2, 8);
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+/* ========= App State ========= */
+const App = {
+  theme: localStorage.getItem('theme') || 'dark',
+  wsUrl: localStorage.getItem('wsUrl') || '',
+  ws: null,
+  connected: false,
+  demoInterval: null,
+  temperatures: new Map(), // id -> {history:Array, c:Number}
+  perimeter: { armed: false, zones: 0, events: [] },
+  cameras: [], // [{id,name,url,type}]
+  motion: new Map(), // cameraId -> {active:Boolean, lastTs}
+};
+
+/* ========= Persistence ========= */
+function saveState(){
+  localStorage.setItem('theme', App.theme);
+  localStorage.setItem('wsUrl', App.wsUrl);
+  localStorage.setItem('cameras', JSON.stringify(App.cameras));
+}
+function loadState(){
+  const cams = localStorage.getItem('cameras');
+  if (cams){
+    try { App.cameras = JSON.parse(cams); } catch {}
+  } else {
+    // Seed with 2 demo tiles
+    App.cameras = [
+      { id: 'front-door', name: 'Front Door', url: '', type: 'demo' },
+      { id: 'warehouse', name: 'Warehouse', url: '', type: 'demo' },
+    ];
+  }
+}
+
+/* ========= UI Boot ========= */
+function setTheme(theme){
+  App.theme = theme;
+  document.body.setAttribute('data-theme', theme);
+  $('#toggleThemeBtn').setAttribute('aria-pressed', theme === 'light');
+  saveState();
+}
+function initUI(){
+  loadState();
+  setTheme(App.theme);
+
+  // Render initial UI
+  renderCameras();
+  renderTempPanel();
+  renderPerimeter();
+  renderMotionPanel();
+  updateConnectionBadge();
+
+  // Wire buttons
+  $('#toggleThemeBtn').addEventListener('click', () => setTheme(App.theme === 'dark' ? 'light' : 'dark'));
+  $('#addCameraBtn').addEventListener('click', openAddCameraDialog);
+  $('#settingsBtn').addEventListener('click', openSettingsDialog);
+  $('#connectBtn').addEventListener('click', connectWS);
+
+  // Dialogs
+  $('#cancelAddCam').addEventListener('click', () => $('#cameraDialog').close());
+  $('#saveAddCam').addEventListener('click', saveAddCamera);
+
+  $('#closeSettings').addEventListener('click', () => $('#settingsDialog').close());
+  $('#applySettings').addEventListener('click', () => {
+    App.wsUrl = $('#wsUrl').value.trim();
+    saveState();
+    $('#settingsDialog').close();
+    updateConnectionBadge();
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key.toLowerCase() === 't') setTheme(App.theme === 'dark' ? 'light' : 'dark');
+    if (e.key.toLowerCase() === 'a') openAddCameraDialog();
+    if (e.key.toLowerCase() === 'c') connectWS();
+    if (e.key.toLowerCase() === 'f'){
+      // fullscreen the first visible tile as a convenience
+      const tile = $('.tile');
+      if (tile) enterFullscreen(tile);
+    }
+  });
+
+  // Start demo data until connected
+  startDemoData();
+}
+
+/* ========= Camera Rendering ========= */
+function renderCameras(){
+  const grid = $('#cameraGrid');
+  grid.innerHTML = '';
+  for (const cam of App.cameras){
+    grid.appendChild(cameraTile(cam));
+  }
+  saveState();
+  renderMotionPanel(); // ensure motion list reflects cameras
+}
+
+function cameraTile(cam){
+  const tile = document.createElement('section');
+  tile.className = 'tile'; tile.dataset.id = cam.id;
+
+  tile.innerHTML = `
+    <div class="tile-header">
+      <div class="left">
+        <span class="dot ${App.motion.get(cam.id)?.active ? 'warn':''}" aria-hidden="true"></span>
+        <h3 class="tile-title">${escapeHTML(cam.name)}</h3>
+      </div>
+      <div class="tile-actions">
+        <button class="icon-btn" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button>
+        <button class="icon-btn" title="Mute / Unmute" aria-pressed="true" data-action="mute">🔇</button>
+        <button class="icon-btn" title="Remove" data-action="remove">🗑️</button>
+      </div>
+    </div>
+    <div class="media">
+      <div class="status-pill"><span class="dot ${cam.url ? 'ok':'warn'}"></span>${cam.url ? 'Live' : 'Demo'}</div>
+      <div class="motion-indicator ${App.motion.get(cam.id)?.active ? 'active':''}" title="Motion status"></div>
+      <div class="overlay" aria-hidden="true"></div>
+    </div>
+  `;
+
+  // Media element choice
+  const media = $('.media', tile);
+  if (!cam.url){ // demo canvas
+    const canvas = document.createElement('canvas');
+    media.appendChild(canvas);
+    startDemoCanvas(canvas);
+  } else if (cam.url.endsWith('.jpg') || cam.url.includes('mjpeg')){
+    // naive MJPEG via <img> that refreshes periodically
+    const img = document.createElement('img');
+    img.alt = cam.name + ' stream';
+    media.appendChild(img);
+    let nonce = 0;
+    const refresh = () => { img.src = `${cam.url}${cam.url.includes('?') ? '&':'?'}_=${Date.now()}_${nonce++}`; }
+    refresh();
+    const iv = setInterval(refresh, 500); // 2 FPS
+    tile.addEventListener('remove', () => clearInterval(iv));
+  } else if (cam.url.endsWith('.m3u8')){
+    // HLS: use native if supported (Safari), otherwise show a hint
+    const video = document.createElement('video');
+    video.playsInline = true; video.autoplay = true; video.muted = true; video.controls = true;
+    media.appendChild(video);
+    if (video.canPlayType('application/vnd.apple.mpegURL')){
+      video.src = cam.url;
+    } else {
+      // lightweight hint overlay
+      const hint = document.createElement('div');
+      hint.style.position = 'absolute'; hint.style.inset = '0'; hint.style.display = 'grid';
+      hint.style.placeItems = 'center'; hint.style.background = 'linear-gradient(180deg,#0009,#0006)';
+      hint.innerHTML = `<div style="text-align:center;color:#fff;padding:16px">
+        <div style="font-size:18px;margin-bottom:8px">HLS stream detected</div>
+        <div style="font-size:13px;opacity:.9">This browser may require <b>hls.js</b> or a WebRTC gateway.</div>
+        <div class="hint">URL: ${escapeHTML(cam.url)}</div>
+      </div>`;
+      media.appendChild(hint);
+    }
+  } else {
+    // Unknown - show message
+    const msg = document.createElement('div');
+    msg.style.display='grid'; msg.style.placeItems='center'; msg.style.height='100%'; msg.style.color='var(--muted)';
+    msg.textContent = 'Unsupported stream URL (use .m3u8 or MJPEG .jpg)';
+    media.appendChild(msg);
+  }
+
+  // Actions
+  const [btnFull, btnMute, btnRemove] = $$('.icon-btn', tile);
+  btnFull.addEventListener('click', () => enterFullscreen(tile));
+  btnRemove.addEventListener('click', () => removeCamera(cam.id));
+  btnMute.addEventListener('click', () => {
+    const v = $('video', tile);
+    if (v){ v.muted = !v.muted; btnMute.setAttribute('aria-pressed', String(!v.muted)); btnMute.textContent = v.muted ? '🔇' : '🔊'; }
+  });
+
+  return tile;
+}
+
+function enterFullscreen(el){
+  (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || (()=>{})).call(el);
+}
+
+function removeCamera(id){
+  const idx = App.cameras.findIndex(c => c.id === id);
+  if (idx >= 0){
+    const tile = $(`.tile[data-id="${CSS.escape(id)}"]`);
+    if (tile){
+      // dispatch to let intervals stop
+      tile.dispatchEvent(new Event('remove'));
+      tile.remove();
+    }
+    App.cameras.splice(idx, 1);
+    saveState();
+    renderMotionPanel();
+  }
+}
+
+function escapeHTML(str){ return str.replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+
+/* Demo animated canvas (simulated feed) */
+function startDemoCanvas(canvas){
+  const ctx = canvas.getContext('2d');
+  let t = 0;
+  function draw(){
+    const w = canvas.width = canvas.clientWidth;
+    const h = canvas.height = canvas.clientHeight;
+    const g = ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0, `hsl(${(t*40)%360} 70% 55%)`);
+    g.addColorStop(1, `hsl(${(t*40+120)%360} 70% 20%)`);
+    ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+    // grid
+    ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1;
+    for (let x=0; x<w; x+= w/12){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for (let y=0; y<h; y+= h/8){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+    // timestamp
+    ctx.fillStyle = '#fff'; ctx.font = '600 14px system-ui';
+    const ts = new Date().toLocaleString();
+    ctx.fillText(ts, 12, h-14);
+
+    t += 0.016;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ========= Sensor Panels ========= */
+function renderTempPanel(){
+  const list = $('#tempList'); list.innerHTML = '';
+  const arr = [...App.temperatures.entries()].map(([id, data]) => ({ id, ...data }));
+  if (!arr.length){
+    // Provide a default demo temperature
+    App.temperatures.set('server-room', { c: 24.5, history: Array.from({length:24}, (_,i)=>24 + Math.sin(i/3)) });
+    App.temperatures.set('lobby', { c: 22.1, history: Array.from({length:24}, (_,i)=>22 + Math.cos(i/4)) });
+  }
+  const rows = [...App.temperatures.entries()];
+  let sum = 0, n = 0;
+  for (const [id, data] of rows){
+    sum += data.c; n++;
+    const row = document.createElement('div');
+    row.className = 'sensor-row';
+    row.innerHTML = `
+      <div>
+        <div>${escapeHTML(id)}</div>
+        <div class="meta">Last: ${new Date().toLocaleTimeString()}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px">
+        <div class="temp">${data.c.toFixed(1)}°C</div>
+        <canvas class="spark" width="92" height="28" aria-hidden="true"></canvas>
+      </div>
+    `;
+    list.appendChild(row);
+    drawSpark($('.spark', row), data.history || []);
+  }
+  const avg = n ? (sum/n).toFixed(1) : '—';
+  $('#avgTempHint').textContent = `Avg: ${avg}°C`;
+}
+
+function drawSpark(canvas, data){
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  if (!data.length){ ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted'); ctx.fillText('—', w/2-3, h/2+3); return; }
+  const min = Math.min(...data), max = Math.max(...data);
+  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent');
+  ctx.lineWidth = 2; ctx.beginPath();
+  for (let i=0;i<data.length;i++){
+    const x = i/(data.length-1) * (w-6) + 3;
+    const y = h-4 - ((data[i]-min)/(max-min || 1))*(h-8);
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+
+function renderPerimeter(){
+  const dot = $('#perimeterDot');
+  const text = $('#perimeterText');
+  const meta = $('#perimeterMeta');
+  const eventsRow = $('#perimeterEventsRow');
+  const eventsEl = $('#perimeterEvents');
+
+  text.textContent = App.perimeter.armed ? 'Armed' : 'Disarmed';
+  dot.className = 'dot ' + (App.perimeter.armed ? 'ok' : '');
+  meta.textContent = `Armed: ${App.perimeter.armed ? 'Yes':'No'} • Zones: ${App.perimeter.zones}`;
+  if (App.perimeter.events.length){
+    eventsRow.hidden = false;
+    const recent = App.perimeter.events.slice(-3).map(ev => {
+      const when = new Date(ev.ts || Date.now()).toLocaleTimeString();
+      return `${ev.zone}: ${ev.status} @ ${when}`;
+    }).join(' • ');
+    eventsEl.textContent = recent;
+  } else {
+    eventsRow.hidden = true;
+  }
+}
+
+function renderMotionPanel(){
+  const list = $('#motionList'); list.innerHTML = '';
+  for (const cam of App.cameras){
+    const m = App.motion.get(cam.id) || { active:false, lastTs: 0 };
+    const row = document.createElement('div');
+    row.className = 'sensor-row';
+    row.innerHTML = `
+      <div>${escapeHTML(cam.name)} <span class="meta">(${cam.id})</span></div>
+      <div class="badge"><span class="dot ${m.active ? 'warn':''}"></span>${m.active ? 'Motion' : 'Idle'}</div>
+    `;
+    list.appendChild(row);
+  }
+}
+
+/* ========= WebSocket & Demo Data ========= */
+function updateConnectionBadge(){
+  const dot = $('#connDot'), text = $('#connText');
+  if (App.connected){
+    dot.className = 'dot ok'; text.textContent = 'Connected';
+  } else if (App.wsUrl){
+    dot.className = 'dot warn'; text.textContent = 'Ready (not connected)';
+  } else {
+    dot.className = 'dot'; text.textContent = 'Demo Mode';
+  }
+}
+function openSettingsDialog(){
+  $('#wsUrl').value = App.wsUrl || '';
+  $('#settingsDialog').showModal();
+}
+function startDemoData(){
+  stopDemoData();
+  App.demoInterval = setInterval(() => {
+    // temperatures
+    for (const [id, data] of App.temperatures){
+      const last = data.c;
+      const next = clamp(last + (Math.random()*0.4 - 0.2), 18, 34);
+      data.c = next;
+      data.history = [...(data.history||[]), next].slice(-30);
+    }
+    // perimeter random tick
+    if (Math.random() < 0.05){
+      App.perimeter.armed = !App.perimeter.armed;
+      App.perimeter.zones = 8 + Math.floor(Math.random()*8);
+      if (App.perimeter.armed){
+        App.perimeter.events.push({ zone: 'Gate', status: 'ARMED', ts: Date.now() });
+      }
+    }
+    if (Math.random() < 0.08){
+      App.perimeter.events.push({ zone: 'Fence N', status: Math.random()<0.5 ? 'BREACH' : 'CLEAR', ts: Date.now() });
+      if (App.perimeter.events.length > 20) App.perimeter.events.shift();
+    }
+    // motion per camera
+    for (const cam of App.cameras){
+      const prev = App.motion.get(cam.id) || { active:false, lastTs:0 };
+      const flip = Math.random() < 0.1;
+      const active = flip ? !prev.active : prev.active;
+      App.motion.set(cam.id, { active, lastTs: Date.now() });
+      // reflect on tile
+      const tile = $(`.tile[data-id="${CSS.escape(cam.id)}"]`);
+      if (tile){
+        const ind = $('.motion-indicator', tile);
+        if (ind){ ind.classList.toggle('active', active); }
+        const leftDot = $('.tile-header .left .dot', tile);
+        if (leftDot){ leftDot.classList.toggle('warn', active); }
+      }
+    }
+
+    // Re-render panels
+    renderTempPanel(); renderPerimeter(); renderMotionPanel();
+  }, 1500);
+}
+function stopDemoData(){
+  if (App.demoInterval){ clearInterval(App.demoInterval); App.demoInterval = null; }
+}
+
+function connectWS(){
+  try { if (App.ws) { App.ws.close(); App.ws = null; } } catch {}
+  if (!App.wsUrl){ openSettingsDialog(); return; }
+  stopDemoData();
+
+  const ws = new WebSocket(App.wsUrl);
+  App.ws = ws;
+
+  ws.addEventListener('open', () => {
+    App.connected = true; updateConnectionBadge();
+  });
+  ws.addEventListener('close', () => {
+    App.connected = false; updateConnectionBadge();
+    // fallback to demo after disconnect
+    startDemoData();
+  });
+  ws.addEventListener('error', () => {
+    App.connected = false; updateConnectionBadge();
+    startDemoData();
+  });
+  ws.addEventListener('message', (evt) => {
+    try {
+      const msg = JSON.parse(evt.data);
+      handleMessage(msg);
+    } catch(e){ console.warn('Invalid message', e); }
+  });
+}
+
+function handleMessage(msg){
+  switch (msg.type){
+    case 'temperature': {
+      const id = msg.id || 'default';
+      const prev = App.temperatures.get(id) || { c: 22, history: [] };
+      const c = Number(msg.c ?? msg.value ?? prev.c);
+      prev.c = c; prev.history = [...prev.history, c].slice(-30);
+      App.temperatures.set(id, prev);
+      renderTempPanel();
+      break;
+    }
+    case 'perimeter': {
+      App.perimeter.armed = !!msg.armed;
+      App.perimeter.zones = Number(msg.zones ?? App.perimeter.zones);
+      renderPerimeter();
+      break;
+    }
+    case 'perimeter_event': {
+      App.perimeter.events.push({ zone: msg.zone || 'Unknown', status: msg.status || 'EVENT', ts: msg.ts || Date.now() });
+      if (App.perimeter.events.length > 50) App.perimeter.events.shift();
+      renderPerimeter();
+      break;
+    }
+    case 'motion': {
+      const id = msg.cameraId;
+      if (!id) break;
+      const active = !!msg.active;
+      App.motion.set(id, { active, lastTs: Date.now() });
+      const tile = $(`.tile[data-id="${CSS.escape(id)}"]`);
+      if (tile){
+        $('.motion-indicator', tile)?.classList.toggle('active', active);
+        $('.tile-header .left .dot', tile)?.classList.toggle('warn', active);
+      }
+      renderMotionPanel();
+      break;
+    }
+    default:
+      console.warn('Unknown message type', msg.type);
+  }
+}
+
+/* ========= Add Camera ========= */
+function openAddCameraDialog(){
+  $('#camName').value = '';
+  $('#camId').value = '';
+  $('#camUrl').value = '';
+  $('#cameraDialog').showModal();
+}
+function saveAddCamera(){
+  let name = $('#camName').value.trim() || 'Camera';
+  let id = $('#camId').value.trim() || uid('cam');
+  let url = $('#camUrl').value.trim();
+  let type = url ? (url.endsWith('.m3u8') ? 'hls' : (url.endsWith('.jpg') || url.includes('mjpeg') ? 'mjpeg':'other')) : 'demo';
+
+  // ensure unique id
+  if (App.cameras.some(c => c.id === id)){ id = uid('cam'); }
+  App.cameras.push({ id, name, url, type });
+  $('#cameraDialog').close();
+  renderCameras();
+}
+
+/* ========= Init ========= */
+document.addEventListener('DOMContentLoaded', initUI);
+</script>
+</body>
+</html>
+
+#https://chatgpt.com/s/t_689eba1a091881919c1a21769e18ed61
